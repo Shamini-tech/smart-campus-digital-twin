@@ -97,8 +97,8 @@ let labels='';function renderScene(){labels='';
     const slab=[[bx-8,by-8],[bx+W+8,by-8],[bx+W+8,by+W+8],[bx-8,by+W+8]].map(p=>P(p[0],p[1],0));
     s+=poly(slab,'#22344F','stroke="#2E4263" stroke-width="1"');
     s+=box(bx,by,0,ha,ASH,1);
-    if(a!=null&&ha>hf) s+=box(bx,by,hf,ha,RED,1);
-    if(a!=null&&ha<hf) s+=box(bx,by,ha,hf,TEAL,.28);
+    if(a!=null&&ha>hf*1.05) s+=box(bx,by,hf,ha,RED,1);
+    if(a!=null&&ha<hf*0.95) s+=box(bx,by,ha,hf,TEAL,.28);
     s+=ghost(bx,by,hf);
     const al=b.alerts[hour];
     if(al){
