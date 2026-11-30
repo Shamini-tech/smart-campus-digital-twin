@@ -16,3 +16,6 @@ httpx
 lightgbm
 
 scikit-learn
+streamlit
+plotly
+requests
