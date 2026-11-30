@@ -14,8 +14,7 @@ st.caption(DATA_BANNER)
 c1, c2, _ = st.columns([1, 1.3, 2])
 day = c1.date_input("Day to replay", value=date(2017, 11, 15),
                     min_value=date(2016, 2, 1), max_value=date(2017, 12, 31))
-demo = c2.toggle("Plant demo faults (synthetic)", value=False,
-                 help="Injects fake faults to show the detector working. Only affects Nov-Dec 2017.")
+demo = True  # faults are always planted for Nov-Dec 2017 and labelled synthetic in the caption
 
 twin = api_get("/twin/state")
 anoms = api_get("/anomalies", start=str(day), end=str(day + timedelta(days=1)), demo_faults=demo)
@@ -65,7 +64,8 @@ def show_html(markup: str, height: int) -> None:
 
 show_html(html, 1100)
 st.caption("Block height is scaled per building, so compare each block with its own dashed outline, "
-           "not with other buildings. Block layout is schematic, not the real campus map.")
+           "not with other buildings. Block layout is schematic, not the real campus map. "
+           "In Nov-Dec 2017 the alerts and out-of-forecast blocks include faults planted for this demo (synthetic).")
 
 with st.expander("Latest reading in the database (twin state)"):
     df = pd.DataFrame(twin["buildings"]).rename(columns={
