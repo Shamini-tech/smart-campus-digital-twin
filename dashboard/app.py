@@ -63,7 +63,7 @@ def show_html(markup: str, height: int) -> None:
     components.html(markup, height=height, scrolling=False)
 
 
-show_html(html, 960)
+show_html(html, 1100)
 st.caption("Block height is scaled per building, so compare each block with its own dashed outline, "
            "not with other buildings. Block layout is schematic, not the real campus map.")
 
