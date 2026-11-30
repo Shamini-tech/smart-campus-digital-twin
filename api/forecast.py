@@ -51,13 +51,18 @@ def _split_label(day: pd.Timestamp) -> str:
 
 
 @router.get("/forecast/{building_id}")
-def forecast(building_id: str, date: str = Query("2017-11-15", description="YYYY-MM-DD")):
+def forecast(building_id: str, date: str = Query("2017-11-15", description="YYYY-MM-DD"), demo_faults: bool = Query(False)):
     from forecasting.features import build_features
 
     meters, weather, calendar, terms, boosters = _load()
     if building_id not in boosters:
         raise HTTPException(status_code=404, detail=f"Unknown building. Choose from {list(boosters)}")
     day = pd.Timestamp(date)
+    if demo_faults:
+        from anomaly.evaluate import inject_into_meters
+        from forecasting.split import TEST_START
+
+        meters, _ = inject_into_meters(meters, TEST_START, 42, n_stuck=10, n_spikes=40, stuck_hours=12)
     y = meters[building_id].asfreq("h")
     X = build_features(y, weather, calendar, terms)
     pred = pd.Series(boosters[building_id].predict(X), index=X.index)

@@ -21,7 +21,7 @@ anoms = api_get("/anomalies", start=str(day), end=str(day + timedelta(days=1)), 
 
 buildings, period, strongest = [], "", (0.0, 14)
 for b in twin["buildings"]:
-    f = api_get(f"/forecast/{b['building_id']}", date=str(day))
+    f = api_get(f"/forecast/{b['building_id']}", date=str(day), demo_faults=demo)
     period = f["period"]
     fc, ac = [None] * 24, [None] * 24
     for r in f["hours"]:
