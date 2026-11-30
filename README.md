@@ -1,38 +1,95 @@
-# Smart Campus Digital Twin
+# AI Digital Twin for Smart Campus Energy Optimization
 
-AI digital twin of a simulated smart campus that monitors, forecasts and optimizes energy use.
+A digital twin of a five-building campus that replays building energy data through a live pipeline, forecasts day-ahead demand, flags anomalies, and lets you test energy-saving measures in simulation, with the CO2 they would avoid.
 
-> Status: Week 1 of 12 (foundation). Results will be added only after experiments are run.
-> All results are simulation-based. The system recommends actions; it does not control real equipment.
+![Campus twin: blocks show actual use, dashed outlines show the forecast](docs/images/campus-twin.png)
 
-## Goal
-Monitor, forecast, detect anomalies in, and recommend savings for the energy use of a simulated campus of 5-10 buildings.
+> **Read this first.** The electricity data is historical data from an Arizona university (BDG2 dataset, 2016-2017), replayed as if it were a live campus. It is not data from an Indian campus. HVAC, lighting and occupancy are simulated. Nothing in this project controls real equipment.
 
-## Planned stack
-Python, MQTT (Mosquitto), FastAPI, PostgreSQL + TimescaleDB, LightGBM, scikit-learn, Streamlit, Docker Compose.
+## What it does
 
-## Setup
-```bash
+- **Live pipeline.** A simulator publishes readings over MQTT, an ingestion service validates and stores them in TimescaleDB, and a FastAPI service exposes the current state of every building (the "twin").
+- **Day-ahead forecasting.** One LightGBM model per building, using only information available a day ahead (lags of 24 hours or more, calendar, weather).
+- **Anomaly detection.** Flags readings far outside the forecast (relative to each building's typical error for that hour) and meters stuck on one value.
+- **What-if scenarios.** Raise the cooling setpoint, cut HVAC or lighting when a building is nearly empty, and see energy and CO2 saved per building.
+- **Dashboard.** A Streamlit app: a time-scrubbing campus view, a what-if page, and an alerts page.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Simulator: BDG2 history plus simulated HVAC and occupancy] -->|MQTT| B[Mosquitto broker]
+  B --> C[Ingestion: parse and validate]
+  C --> D[(TimescaleDB)]
+  D --> E[FastAPI: twin state, forecast, alerts, what-if]
+  M[LightGBM day-ahead models] --> E
+  E --> F[Streamlit dashboard]
+```
+
+## Screenshots
+
+| What-if scenarios | Alerts |
+|---|---|
+| ![What-if page](docs/images/what-if.png) | ![Alerts page](docs/images/alerts.png) |
+
+## Results and honest caveats
+
+**Forecasting.** Evaluated chronologically: train before September 2017, validation September-October, test November-December 2017. The LightGBM models beat seasonal-naive baselines by 14-36% on the test window. Details and experiments are in [docs/forecasting_results.md](docs/forecasting_results.md). Caveats: weather is observed rather than forecast, so scores assume a perfect weather forecast; days around holidays and the Library remain the weakest cases.
+
+**Anomaly detection.** Evaluated on synthetic faults injected into the test window, with the fault labels never used by the model: about 95% of spikes and 100% of stuck meters were caught, with about 2.2% false alarms on clean data (mostly in the Library and Admin Block, and around holidays). Because the faults are planted by the same project, this shows the detector works as designed, not how it would do on real faults. Detecting an air-conditioning unit left on overnight is not implemented.
+
+**What-if and carbon.** On July 2017 load, all three measures together save about 4.3% of campus energy (roughly 23,800 kWh, 17 tonnes of CO2). These savings are **assumptions** (5% HVAC saving per degree of setpoint raise, capped at 30%; HVAC and lighting cuts when a building is under 25% occupied) applied to a **simulated** HVAC and lighting split of the real meter. The hostel shows no saving because the campus model gives it no air-conditioning devices, and it is the largest consumer, so this is a limit of the model, not a finding. The CO2 factor is 0.716 kg per kWh, the all-India weighted average from the CEA CO2 Baseline Database v19.0 (FY2022-23); a newer CEA version exists and has not been applied. It is a national average, not a measurement for any campus.
+
+## Run it locally
+
+Requires Python 3.11 and Docker.
+
+```powershell
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env
+
+python scripts/download_datasets.py        # BDG2 electricity, metadata and weather
+python scripts/build_academic_calendar.py  # holidays and term dates
+
+docker compose up -d                       # Mosquitto and TimescaleDB
 ```
 
-## Repository layout
-See the folder names: `config/`, `data/`, `simulator/`, `broker/`, `database/`, `api/`, `twin/`, `features/`, `models/`, `optimization/`, `carbon/`, `dashboard/`, `reports/`, `notebooks/`, `scripts/`, `docker/`, `tests/`, `docs/`.
+Then replay the history through the pipeline (simulator publishes over MQTT, subscriber stores it in the database), train the models, and start the services:
 
-## Results
-_To be added._
-
-## Limitations
-_To be added in `docs/limitations.md`._
-
-## Data attribution
-Consumption patterns come from the Building Data Genome Project 2 (BDG2), licensed CC BY-SA. See docs/decisions.md for details. The data is modified (selected buildings, cleaned, replayed as a simulation) and is not redistributed in this repo.
-
-## Data setup
-```bash
-python scripts/download_datasets.py
+```powershell
+python -m forecasting.train_lgbm           # trains one model per building
+uvicorn api.main:app                       # API at http://127.0.0.1:8000/docs
+streamlit run dashboard/Campus_Twin.py     # dashboard at http://localhost:8501
+python -m pytest -q                        # 85 tests
 ```
-Downloads the three BDG2 files used here into `data/raw/` (not committed; CC BY-SA). To rebuild the approximate academic calendar, run `python scripts/build_academic_calendar.py`.
+
+Command-line demos: `python -m anomaly.service` (alerts on planted faults) and `python -m optimizer.scenarios` (what-if summary).
+
+## Project layout
+
+| Folder | Purpose |
+|---|---|
+| `simulator/` | Publishes readings over MQTT; occupancy model and fault injector |
+| `ingestion/` | MQTT subscriber, message parser, database writer |
+| `database/` | TimescaleDB schema |
+| `twin/` | Campus model and twin state |
+| `features/` | Data quality, cleaning, calendar and weather features |
+| `forecasting/` | Baselines, LightGBM training, error analysis |
+| `anomaly/` | Residual and stuck-meter detectors, alert service, evaluation |
+| `optimizer/` | What-if scenarios and carbon factor |
+| `api/` | FastAPI endpoints |
+| `dashboard/` | Streamlit app |
+| `docs/` | Decisions, results and screenshots |
+
+Design decisions and their reasons are recorded in [docs/decisions.md](docs/decisions.md).
+
+## Data credits
+
+Electricity and weather data come from the Building Data Genome Project 2 (BDG2), site "Fox": Miller, C., Kathirgamanathan, A., Picchetti, B. et al. *The Building Data Genome Project 2, energy meter data from the ASHRAE Great Energy Predictor III competition.* Scientific Data 7, 368 (2020). Dataset: https://github.com/buds-lab/building-data-genome-project-2. Check the dataset's repository for its license before reusing the data.
+
+## Not done yet
+
+Detection of HVAC left on overnight, a day-before-holiday forecast feature, the newer CEA emission factor, and a one-command full-stack Docker setup.
+
+Built by Shamini S as a personal project.

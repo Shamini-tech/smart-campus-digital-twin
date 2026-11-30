@@ -16,8 +16,7 @@ rng = c1.date_input("Period", value=(date(2017, 11, 1), date(2017, 11, 30)),
 if not isinstance(rng, tuple) or len(rng) != 2:
     st.info("Pick a start date and an end date.")
     st.stop()
-demo = c2.toggle("Plant demo faults (synthetic)", value=True,
-                 help="Injects fake faults so you can see the detector catch them. Only affects Nov-Dec 2017.")
+demo = True  # planted faults are always on and labelled synthetic on the page
 start, end = rng
 
 res = api_get("/anomalies", start=str(start), end=str(end + timedelta(days=1)), demo_faults=demo)
