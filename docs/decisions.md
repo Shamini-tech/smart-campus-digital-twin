@@ -101,3 +101,13 @@ Cleaning at the alert threshold was too aggressive. About 95% of the extra clean
 **Result (kept).** Echo alerts fell 41 to 12 (-71%). Alerts on clean data rose 164 to 172 (+5%). Spike recall (0.95) and stuck-meter detection (10 of 10) did not change.
 
 **Caveat.** These numbers come from one set of planted faults (seed 42) and two threshold values tried on it. They show the mechanism works, not that the settings are tuned for other data.
+
+## HVAC left on overnight (1 Dec 2026)
+
+**What.** `anomaly/hvac_overnight.py` flags an HVAC unit that stays above its own normal night level for 4 or more consecutive hours between 22:00 and 06:00. Each unit's level comes from its own clean history (1.1 times its night 99th percentile, with a floor of 30% of its peak), so a unit that normally runs at night is not flagged, and a short late burst is ignored.
+
+**Why a separate rule.** A unit left on is a sustained, moderate rise on one device. It is not a spike on the building meter, so the forecast-residual detector does not look at it.
+
+**Result (simulated data, planted faults).** 19 of 19 planted overnight faults caught. 0 of 217 unit-nights flagged on clean data. `python -m anomaly.hvac_check` reproduces it.
+
+**Caveat.** HVAC readings are simulated and the faults come from our own injector, so this shows the rule works end to end. It is not evidence about real buildings. The faults are strong (60% of peak for 8 hours), so a weaker fault would be harder to catch. That has not been tested.
