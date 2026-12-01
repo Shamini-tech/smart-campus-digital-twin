@@ -79,3 +79,25 @@ Decisions made so far, and questions still open. Update as the project grows.
 ## What-if scenarios and carbon
 - Scenarios act on the SIMULATED hvac/lighting shares of building load. Assumed factors: 5% HVAC saving per C of setpoint raise (cap 30%), HVAC -80% and lighting -30% when occupancy < 25%. These are assumptions, not measurements. No real equipment is controlled.
 - Carbon factor: 0.716 kgCO2/kWh, CEA CO2 Baseline Database v19.0, FY2022-23 all-India weighted average incl. renewables. CEA v22.0 exists and was not read; update the constant when it is.
+
+## Echo alerts: found, fixed, measured (1 Dec 2026)
+
+**Problem.** A planted spike contaminates the lag features (lag_24h, lag_168h and the rolling means). The forecast for the next day and the next week is inflated, so a normal reading raises an alert. On the planted-fault test, 41 alerts were echoes of this kind.
+
+**Fix.** `anomaly/cleaning.py` repairs the history before forecasting. Only readings far outside normal (20x the typical error, against 6x for an alert) and short in duration (3 hours or fewer) are replaced by the forecast. Flat runs of 6 or more identical hours are also replaced. Longer deviations are left alone because they are real changes in behaviour.
+
+**What I tried.**
+
+| Setting | Clean-data alerts | Echo alerts |
+|---|---|---|
+| No cleaning (old) | 164 | 41 |
+| Clean at 6x, any run length | 308 | 9 |
+| Clean at 6x, runs of 3 hours or fewer | 241 | 5 |
+| Clean at 12x | 194 | 12 |
+| Clean at 20x (kept) | 172 | 12 |
+
+Cleaning at the alert threshold was too aggressive. About 95% of the extra clean-data alerts were readings below the forecast, mostly at night in two buildings (B04, B02). Real night-time dips were being "repaired", which pushed the next day's forecast too high. Separating the repair threshold from the alert threshold fixed this.
+
+**Result (kept).** Echo alerts fell 41 to 12 (-71%). Alerts on clean data rose 164 to 172 (+5%). Spike recall (0.95) and stuck-meter detection (10 of 10) did not change.
+
+**Caveat.** These numbers come from one set of planted faults (seed 42) and two threshold values tried on it. They show the mechanism works, not that the settings are tuned for other data.

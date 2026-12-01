@@ -5,6 +5,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from anomaly.cleaning import cleaned_forecast
 from anomaly.detectors import flat_run_flags, residual_flags, robust_scale_by_hour
 from features.calendar_features import calendar_features
 from forecasting.features import build_features
@@ -46,21 +47,32 @@ def detect(
 
 
 def alerts_for_building(
-    building_id, clean_y, observed_y, weather, calendar, terms, booster, start, end=None, **kw
+    building_id, clean_y, observed_y, weather, calendar, terms, booster, start, end=None,
+    clean_history=True, scale=None, **kw
 ) -> pd.DataFrame:
-    """Forecast from the observed history; typical error from the clean validation period."""
-    Xc = build_features(clean_y, weather, calendar, terms)
-    fc_clean = pd.Series(booster.predict(Xc), index=Xc.index)
-    in_val = (clean_y.index >= VAL_START) & (clean_y.index < TEST_START)
-    scale = robust_scale_by_hour((clean_y - fc_clean)[in_val])
+    """Alerts for one building. Typical error comes from the clean validation period.
 
-    Xo = build_features(observed_y, weather, calendar, terms)
-    fc = pd.Series(booster.predict(Xo), index=Xo.index)
+    With clean_history=True (default) the forecast ignores readings already flagged as faults,
+    so a spike does not raise "echo" alerts a day or a week later.
+    """
+    if scale is None:
+        Xc = build_features(clean_y, weather, calendar, terms)
+        fc_clean = pd.Series(booster.predict(Xc), index=Xc.index)
+        in_val = (clean_y.index >= VAL_START) & (clean_y.index < TEST_START)
+        scale = robust_scale_by_hour((clean_y - fc_clean)[in_val])
+
+    if clean_history:
+        opts = {n: kw[n] for n in ("k", "holiday_factor", "min_flat") if n in kw}
+        fc = cleaned_forecast(observed_y, weather, calendar, terms, booster, scale, start, end, **opts)
+    else:
+        Xo = build_features(observed_y, weather, calendar, terms)
+        fc = pd.Series(booster.predict(Xo), index=Xo.index)
     in_window = observed_y.index >= pd.Timestamp(start)
     if end is not None:
         in_window &= observed_y.index < pd.Timestamp(end)
-    actual, forecast = observed_y[in_window], fc[in_window]
-    keep = actual.notna()
+    actual = observed_y[in_window]
+    forecast = fc.reindex(actual.index)
+    keep = actual.notna() & forecast.notna()
     return detect(building_id, actual[keep], forecast[keep], scale, calendar, **kw)
 
 def main() -> None:
