@@ -1,46 +1,64 @@
-export type Building = {
-  building_id: string;
-  name: string;
-  type: string;
-  as_of: string;
-  energy_kwh: number;
-  hvac_kwh: number;
-  lighting_kwh: number;
-  occupancy: number;
-  hvac_share: number;
-  devices_expected: number;
-  devices_reporting: number;
-  missing_devices: string[];
-  stale_devices: string[];
-  data_quality: string;
-};
+export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
-export type TwinState = { campus: string; buildings: Building[] };
-
+export type Building = { [key: string]: unknown };
+export type TwinState = { [key: string]: unknown };
 export type ForecastHour = { time: string; forecast_kwh: number; actual_kwh: number | null };
-
 export type ForecastDay = {
   building_id: string;
   date: string;
   period: string;
-  note: string;
+  note?: string;
   hours: ForecastHour[];
 };
 
-export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+export const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+export const num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
 
-async function getJson<T>(path: string, what: string): Promise<T> {
-  let r: Response;
-  try {
-    r = await fetch(`${API_URL}${path}`);
-  } catch {
-    throw new Error(`Could not reach the API at ${API_URL}`);
+export function buildingsOf(s: unknown): Building[] {
+  if (!s || typeof s !== "object") return [];
+  const o = s as Record<string, unknown>;
+  const b = o.buildings;
+  if (Array.isArray(b)) return b as Building[];
+  if (b && typeof b === "object") {
+    return Object.entries(b as Record<string, unknown>).map(
+      ([k, v]) => ({ id: k, ...(v as object) }) as Building,
+    );
   }
-  if (!r.ok) throw new Error(`${what}: the API answered with status ${r.status}`);
-  return (await r.json()) as T;
+  if (o.campus && typeof o.campus === "object") return buildingsOf(o.campus);
+  return [];
 }
 
-export const fetchTwinState = () => getJson<TwinState>("/twin/state", "Campus state");
+export const bId = (b: Building): string => str(b.building_id) ?? str(b.id) ?? "";
+export const bName = (b: Building): string => str(b.name) ?? bId(b);
+export const bType = (b: Building): string =>
+  str(b.type) ?? str(b.building_type) ?? str(b.kind) ?? "";
 
+export function campusName(s: unknown): string {
+  if (!s || typeof s !== "object") return "Demo Campus";
+  const o = s as Record<string, unknown>;
+  const c = o.campus;
+  return (
+    str(o.name) ??
+    str(c) ??
+    (c && typeof c === "object" ? str((c as Record<string, unknown>).name) : undefined) ??
+    "Demo Campus"
+  );
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`);
+  } catch {
+    throw new Error(
+      `Could not reach the API at ${API_URL}. Start it with: python -m uvicorn api.main:app --port 8000`,
+    );
+  }
+  if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
+  return (await res.json()) as T;
+}
+
+export const fetchTwinState = () => getJson<TwinState>("/twin/state");
 export const fetchForecast = (id: string, date: string) =>
-  getJson<ForecastDay>(`/forecast/${id}?date=${date}`, `Forecast for ${id} on ${date}`);
+  getJson<ForecastDay>(`/forecast/${id}?date=${date}`);

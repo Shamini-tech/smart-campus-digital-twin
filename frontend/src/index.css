@@ -1,18 +1,30 @@
 :root {
-  --ink: #14202b;
-  --muted: #5b6b77;
-  --ground: #e8edf0;
-  --cobalt: #2f5bff;
+  color-scheme: dark;
+  --bg: #0b1327;
+  --panel: #131f3a;
+  --panel2: #1a294a;
+  --line: #27385e;
+  --text: #e8eef9;
+  --muted: #8fa1c4;
+  --teal: #35d3b9;
+  --blue: #6c8cff;
+  --red: #ff4d6d;
+  --font-head: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { min-height: 100%; }
 body {
-  background: var(--ground);
-  color: var(--ink);
-  font-family: Figtree, system-ui, sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-family: "Bricolage Grotesque", system-ui, sans-serif; margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
