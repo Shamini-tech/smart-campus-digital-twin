@@ -16,6 +16,15 @@ from twin.state import build_twin_state
 
 app = FastAPI(title="Smart Campus Digital Twin API", version="0.1.0")
 
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
 COLS = (
     "time, reading_id, building_id, floor_id, device_id, device_type, "
     "metric, value, unit, source_type, data_quality_status, fault_label"
