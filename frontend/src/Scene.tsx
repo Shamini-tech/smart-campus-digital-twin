@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Edges, Html, OrbitControls } from "@react-three/drei";
 import type { Building } from "./api";
-import { PLOTS, loadColor } from "./layout";
+import { PLOTS, deviation, deviationColor, type Level } from "./layout";
 
 type Select = (id: string | null) => void;
 
@@ -16,10 +16,11 @@ function Fit() {
   return null;
 }
 
-function Block({ b, maxEnergy, active, labels, onSelect }: { b: Building; maxEnergy: number; active: boolean; labels: boolean; onSelect: Select }) {
+function Block({ b, level, active, labels, onSelect }: { b: Building; level: Level | undefined; active: boolean; labels: boolean; onSelect: Select }) {
   const plot = PLOTS[b.building_id];
   if (!plot) return null;
-  const roof = loadColor(Math.sqrt(b.energy_kwh / maxEnergy));
+  const roof = deviationColor(deviation(level));
+  const text = level && level.actual !== null ? `${Math.round(level.actual)} kWh` : "no data";
   const pick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     onSelect(b.building_id);
@@ -55,7 +56,7 @@ function Block({ b, maxEnergy, active, labels, onSelect }: { b: Building; maxEne
         <Html position={[0, plot.h + 0.7, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
           <div className={active ? "chip on" : "chip"}>
             <i style={{ background: roof }} />
-            {b.name} <em>{Math.round(b.energy_kwh)} kWh</em>
+            {b.name} <em>{text}</em>
           </div>
         </Html>
       )}
@@ -63,8 +64,7 @@ function Block({ b, maxEnergy, active, labels, onSelect }: { b: Building; maxEne
   );
 }
 
-export function Scene({ buildings, selected, onSelect }: { buildings: Building[]; selected: string | null; onSelect: Select }) {
-  const maxEnergy = Math.max(1, ...buildings.map((b) => b.energy_kwh));
+export function Scene({ buildings, levels, selected, onSelect }: { buildings: Building[]; levels: Record<string, Level>; selected: string | null; onSelect: Select }) {
   // Labels wait a moment so each one starts from a measured canvas size.
   const [labels, setLabels] = useState(false);
   useEffect(() => {
@@ -108,7 +108,7 @@ export function Scene({ buildings, selected, onSelect }: { buildings: Building[]
         <Block
           key={b.building_id}
           b={b}
-          maxEnergy={maxEnergy}
+          level={levels[b.building_id]}
           active={selected === b.building_id}
           labels={labels}
           onSelect={onSelect}
