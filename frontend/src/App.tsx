@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { campusName, fetchTwinState, type TwinState } from "./api";
 import { CampusPage } from "./CampusPage";
+import { AlertsPage } from "./AlertsPage";
+import { Icon, type IconName } from "./Icon";
 
 type Page = "campus" | "whatif" | "alerts";
-const NAV: { id: Page; label: string }[] = [
-  { id: "campus", label: "Campus Twin" },
-  { id: "whatif", label: "What-if" },
-  { id: "alerts", label: "Alerts" },
+const NAV: { id: Page; label: string; icon: IconName }[] = [
+  { id: "campus", label: "Campus Twin", icon: "campus" },
+  { id: "whatif", label: "What-if", icon: "sliders" },
+  { id: "alerts", label: "Alerts", icon: "alert" },
 ];
 
 function Soon({ title, text }: { title: string; text: string }) {
@@ -55,7 +57,8 @@ export default function App() {
         <div className="nav">
           {NAV.map((n) => (
             <button key={n.id} aria-current={page === n.id ? "page" : undefined} onClick={() => setPage(n.id)}>
-              {n.label}
+              <Icon name={n.icon} size={18} />
+              <span>{n.label}</span>
             </button>
           ))}
         </div>
@@ -64,7 +67,7 @@ export default function App() {
       <main className="main">
         {page === "campus" && <CampusPage state={state} />}
         {page === "whatif" && <Soon title="What if the campus ran differently?" text="Raise the cooling setpoint or cut HVAC and lighting in empty buildings, and see the energy and CO2 saved." />}
-        {page === "alerts" && <Soon title="Alerts" text="Readings far outside the forecast, and meters stuck on one value. Planted test faults are labelled." />}
+        {page === "alerts" && <AlertsPage state={state} />}
       </main>
     </div>
   );

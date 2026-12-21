@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Scene } from "./Scene";
+import { Scene, type Detail } from "./Scene";
 import { TimeBar } from "./TimeBar";
+import { Icon, type IconName } from "./Icon";
 import { useForecasts } from "./useForecasts";
 import { bId, bName, bType, buildingsOf, num, str, type ForecastHour, type TwinState } from "./api";
 import { EMPTY_LEVEL, deviation, type Level } from "./layout";
 
 const kwh = (v: number | null) => (v === null ? "–" : Math.round(v).toLocaleString("en-US"));
+const kwh1 = (v: number | null) => (v === null ? "–" : v.toFixed(1));
 const pct = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${Math.round(v * 100)}%`);
 const tone = (v: number | null) => (v === null ? "" : v > 0.2 ? "hot" : v < -0.2 ? "cool" : "");
 const nulls = (): (number | null)[] => Array.from({ length: 24 }, () => null);
@@ -50,9 +52,12 @@ export function CampusPage({ state }: { state: TwinState }) {
 
   const names: Record<string, string> = {};
   const hvacShare: Record<string, number | null> = {};
+  const details: Record<string, Detail> = {};
   for (const b of buildings) {
-    names[bId(b)] = bName(b);
-    hvacShare[bId(b)] = num(b.hvac_share);
+    const id = bId(b);
+    names[id] = bName(b);
+    hvacShare[id] = num(b.hvac_share);
+    details[id] = { hvac: num(b.hvac_kwh), lighting: num(b.lighting_kwh), people: num(b.occupancy) };
   }
 
   const rows = ids.map((id) => levels[id] ?? EMPTY_LEVEL);
@@ -81,13 +86,13 @@ export function CampusPage({ state }: { state: TwinState }) {
   const sel = buildings.find((b) => bId(b) === selected);
   const clock = `${String(hour).padStart(2, "0")}:00`;
 
-  const detail: [string, string][] = sel
+  const detail: [IconName, string, string][] = sel
     ? [
-        ["Lighting", `${kwh(num(sel.lighting_kwh))} kWh`],
-        ["HVAC", `${kwh(num(sel.hvac_kwh))} kWh`],
-        ["People", String(num(sel.occupancy) ?? "–")],
-        ["Devices reporting", `${num(sel.devices_reporting) ?? "–"} of ${num(sel.devices_expected) ?? "–"}`],
-        ["Data quality", String(sel.data_quality ?? "–")],
+        ["bulb", "Lighting", `${kwh1(num(sel.lighting_kwh))} kWh`],
+        ["cool", "HVAC", `${kwh1(num(sel.hvac_kwh))} kWh`],
+        ["people", "People", String(num(sel.occupancy) ?? "–")],
+        ["device", "Devices reporting", `${num(sel.devices_reporting) ?? "–"} of ${num(sel.devices_expected) ?? "–"}`],
+        ["check", "Data quality", String(sel.data_quality ?? "–")],
       ]
     : [];
 
@@ -119,6 +124,7 @@ export function CampusPage({ state }: { state: TwinState }) {
                 setPlaying((p) => !p);
               }}
             >
+              <Icon name={playing ? "pause" : "play"} size={15} />
               {playing ? "Pause" : "Play the day"}
             </button>
           </div>
@@ -139,6 +145,7 @@ export function CampusPage({ state }: { state: TwinState }) {
             levels={levels}
             names={names}
             hvacShare={hvacShare}
+            details={details}
             selected={selected}
             onSelect={setSelected}
             hour={hour}
@@ -179,8 +186,8 @@ export function CampusPage({ state }: { state: TwinState }) {
               <>
                 <h3>{bName(sel)}</h3>
                 <p className="fine">Latest device status{str(sel.as_of) ? `, ${str(sel.as_of)} UTC` : ""}. Lighting, HVAC and people are simulated.</p>
-                {detail.map(([k, v]) => (
-                  <div className="kv" key={k}><span>{k}</span><b>{v}</b></div>
+                {detail.map(([icon, k, v]) => (
+                  <div className="kv" key={k}><span><Icon name={icon} size={16} />{k}</span><b>{v}</b></div>
                 ))}
               </>
             ) : (

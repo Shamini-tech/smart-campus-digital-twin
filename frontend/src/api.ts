@@ -62,3 +62,22 @@ async function getJson<T>(path: string): Promise<T> {
 export const fetchTwinState = () => getJson<TwinState>("/twin/state");
 export const fetchForecast = (id: string, date: string) =>
   getJson<ForecastDay>(`/forecast/${id}?date=${date}`);
+export type Alert = {
+  time: string;
+  building_id: string;
+  kind: string;
+  actual: number;
+  expected: number;
+  times_typical_error: number;
+  injected?: string;
+};
+export type AlertsResult = {
+  start: string;
+  end: string;
+  demo_faults: boolean;
+  note?: string;
+  count: number;
+  alerts: Alert[];
+};
+export const fetchAlerts = (start: string, end: string, demoFaults: boolean) =>
+  getJson<AlertsResult>(`/anomalies?start=${start}&end=${end}&demo_faults=${demoFaults}`);

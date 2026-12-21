@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Edges, Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { EMPTY_LEVEL, PLOTS, deviation, deviationColor, type Level } from "./layout";
-import { useRef } from "react";
+import { Icon } from "./Icon";
 
 type Vec3 = [number, number, number];
 
+export type Detail = { hvac: number | null; lighting: number | null; people: number | null };
+
+const fmt = (v: number | null) => (v === null ? "–" : `${v.toFixed(1)} kWh`);
 const daylight = (hour: number) => Math.max(0, Math.sin((Math.PI * (hour - 6)) / 12));
 const mix = (a: string, b: string, t: number) =>
   "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
@@ -46,6 +49,7 @@ type BlockProps = {
   name: string;
   level: Level;
   hvacShare: number | null;
+  detail?: Detail;
   night: number;
   selected: boolean;
   flagged: boolean;
@@ -53,11 +57,11 @@ type BlockProps = {
   onSelect: (id: string) => void;
 };
 
-function Block({ id, name, level, hvacShare, night, selected, flagged, labels, onSelect }: BlockProps) {
+function Block({ id, name, level, hvacShare, detail, night, selected, flagged, labels, onSelect }: BlockProps) {
   const p = PLOTS[id];
   if (!p) return null;
   const fh = p.h / p.floors;
-  const roof = flagged ? "#FF4D6D" : deviationColor(deviation(level));
+  const roof = deviationColor(deviation(level));
   const ratio =
     level.actual !== null && level.peak ? Math.min(1, Math.max(0, level.actual / level.peak)) : 0;
   const glow = ratio * (0.03 + 0.97 * night * night) * 1.6;
@@ -65,6 +69,7 @@ function Block({ id, name, level, hvacShare, night, selected, flagged, labels, o
   const units = area > 6 ? 3 : area > 3.5 ? 2 : 1;
   const speed = 1.5 + 14 * (hvacShare ?? 0.3);
   const unitX = (i: number) => (units === 1 ? 0 : (i - (units - 1) / 2) * (p.w / units));
+  const showPop = selected && !!detail;
 
   return (
     <group
@@ -120,14 +125,26 @@ function Block({ id, name, level, hvacShare, night, selected, flagged, labels, o
       {flagged && <Beacon position={[0, p.h + 1.0, 0]} />}
       {labels && (
         <Html
-          position={[0, p.h + (flagged ? 1.5 : 0.7), 0]}
+          position={[0, p.h + (flagged ? 1.5 : 0.7) + (showPop ? 0.55 : 0), 0]}
           center
           zIndexRange={[20, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className={`chip${selected ? " on" : ""}`}>
-            {name}
-            <b>{level.actual === null ? "–" : Math.round(level.actual)} kWh</b>
+          <div className="chip-wrap">
+            <div className={`chip${selected ? " on" : ""}`}>
+              {name}
+              <b>{level.actual === null ? "–" : Math.round(level.actual)} kWh</b>
+            </div>
+            {showPop && detail && (
+              <div className="chip-pop">
+                <div>
+                  <span title="Lighting"><Icon name="bulb" size={14} />{fmt(detail.lighting)}</span>
+                  <span title="HVAC"><Icon name="cool" size={14} />{fmt(detail.hvac)}</span>
+                  <span title="People"><Icon name="people" size={14} />{detail.people ?? "–"}</span>
+                </div>
+                <small>Latest device status, simulated</small>
+              </div>
+            )}
           </div>
         </Html>
       )}
@@ -192,13 +209,14 @@ type Props = {
   levels: Record<string, Level>;
   names: Record<string, string>;
   hvacShare: Record<string, number | null>;
+  details?: Record<string, Detail>;
   selected: string | null;
   onSelect: (id: string | null) => void;
   hour: number;
   flagged?: string[];
 };
 
-export function Scene({ levels, names, hvacShare, selected, onSelect, hour, flagged = [] }: Props) {
+export function Scene({ levels, names, hvacShare, details = {}, selected, onSelect, hour, flagged = [] }: Props) {
   const [labels, setLabels] = useState(false);
   const [idle, setIdle] = useState(true);
   useEffect(() => {
@@ -214,7 +232,7 @@ export function Scene({ levels, names, hvacShare, selected, onSelect, hour, flag
     <Canvas
       shadows
       flat
-      camera={{ position: [9.2, 7.0, 10.0], fov: 30, near: 0.1, far: 120 }}
+      camera={{ position: [11.5, 8.6, 12.5], fov: 30, near: 0.1, far: 120 }}
       onPointerMissed={() => onSelect(null)}
     >
       <color attach="background" args={[bg]} />
@@ -248,6 +266,7 @@ export function Scene({ levels, names, hvacShare, selected, onSelect, hour, flag
           name={names[id] ?? id}
           level={levels[id] ?? EMPTY_LEVEL}
           hvacShare={hvacShare[id] ?? null}
+          detail={details[id]}
           night={1 - day}
           selected={selected === id}
           flagged={flagged.includes(id)}
