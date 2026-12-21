@@ -8,7 +8,7 @@ client = TestClient(app)
 
 def test_carbon_factor():
     r = client.get("/carbon/factor")
-    assert r.status_code == 200 and r.json()["kg_co2_per_kwh"] == 0.716
+    assert r.status_code == 200 and r.json()["kg_co2_per_kwh"] == 0.675
 
 
 def test_whatif_named_scenario_has_campus_row_and_note():

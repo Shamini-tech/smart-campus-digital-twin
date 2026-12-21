@@ -52,4 +52,4 @@ def test_empty_hours_rule_saves_something():
 
 
 def test_co2_uses_the_cea_factor():
-    assert co2_kg(1000) == pytest.approx(716.0)
+    assert co2_kg(1000) == pytest.approx(675.0)

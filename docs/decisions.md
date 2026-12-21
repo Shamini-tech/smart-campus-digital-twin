@@ -111,3 +111,7 @@ Cleaning at the alert threshold was too aggressive. About 95% of the extra clean
 **Result (simulated data, planted faults).** 19 of 19 planted overnight faults caught. 0 of 217 unit-nights flagged on clean data. `python -m anomaly.hvac_check` reproduces it.
 
 **Caveat.** HVAC readings are simulated and the faults come from our own injector, so this shows the rule works end to end. It is not evidence about real buildings. The faults are strong (60% of peak for 8 hours), so a weaker fault would be harder to catch. That has not been tested.
+
+## Carbon factor updated to CEA v22.0 (21 Dec 2026)
+
+The CO2 factor is now 0.675 kg CO2 per kWh, the all-India weighted average for FY 2025-26 from the CEA CO2 Baseline Database v22.0 (published August 2026). It replaces 0.716 from v19.0 (FY 2022-23). It is a national average, not a measurement for any campus. The What-if CO2 figures fall by about 6% as a result (July 2017, all three measures: about 16.1 tonnes instead of 17.1).

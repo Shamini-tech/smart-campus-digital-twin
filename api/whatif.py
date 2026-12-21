@@ -48,7 +48,7 @@ def compute(start: str, end: str, params: dict) -> list[dict]:
 def carbon_factor():
     return {
         "kg_co2_per_kwh": GRID_EMISSION_FACTOR_KG_PER_KWH,
-        "source": "CEA CO2 Baseline Database v19.0, FY2022-23, all-India weighted average incl. renewables",
+        "source": "CEA CO2 Baseline Database v22.0, FY2025-26, all-India weighted average incl. renewables",
         "note": "National average, not measured for this campus.",
     }
 
