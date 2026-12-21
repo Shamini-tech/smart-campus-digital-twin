@@ -241,7 +241,7 @@ export function Scene({
     <Canvas
       shadows
       flat
-      camera={{ position: [11.5, 8.6, 12.5], fov: 30, near: 0.1, far: 120 }}
+      camera={{ position: [16.4, 12.2, 17.9], fov: 30, near: 0.1, far: 120 }}
       onPointerMissed={() => onSelect(null)}
     >
       <color attach="background" args={[bg]} />
