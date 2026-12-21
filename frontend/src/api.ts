@@ -81,3 +81,26 @@ export type AlertsResult = {
 };
 export const fetchAlerts = (start: string, end: string, demoFaults: boolean) =>
   getJson<AlertsResult>(`/anomalies?start=${start}&end=${end}&demo_faults=${demoFaults}`);
+
+export type WhatIfRow = {
+  building: string;
+  baseline_kwh: number;
+  saved_kwh: number;
+  saved_pct: number;
+  co2_saved_kg: number;
+};
+export type WhatIfResult = {
+  start: string;
+  end: string;
+  params: { [key: string]: number };
+  saving_per_c_assumed: number;
+  note: string;
+  results: WhatIfRow[];
+};
+export type CarbonFactor = { kg_co2_per_kwh: number; source: string; note?: string };
+
+export const fetchWhatIf = (start: string, end: string, setpoint: number, hvac: number, lighting: number) =>
+  getJson<WhatIfResult>(
+    `/whatif?start=${start}&end=${end}&setpoint_delta_c=${setpoint}&hvac_empty_reduction=${hvac}&lighting_reduction=${lighting}`,
+  );
+export const fetchCarbon = () => getJson<CarbonFactor>("/carbon/factor");

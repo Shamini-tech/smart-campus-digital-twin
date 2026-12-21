@@ -50,6 +50,8 @@ type BlockProps = {
   level: Level;
   hvacShare: number | null;
   detail?: Detail;
+  roofOverride?: string;
+  chipOverride?: string;
   night: number;
   selected: boolean;
   flagged: boolean;
@@ -57,11 +59,13 @@ type BlockProps = {
   onSelect: (id: string) => void;
 };
 
-function Block({ id, name, level, hvacShare, detail, night, selected, flagged, labels, onSelect }: BlockProps) {
+function Block({
+  id, name, level, hvacShare, detail, roofOverride, chipOverride, night, selected, flagged, labels, onSelect,
+}: BlockProps) {
   const p = PLOTS[id];
   if (!p) return null;
   const fh = p.h / p.floors;
-  const roof = deviationColor(deviation(level));
+  const roof = roofOverride ?? deviationColor(deviation(level));
   const ratio =
     level.actual !== null && level.peak ? Math.min(1, Math.max(0, level.actual / level.peak)) : 0;
   const glow = ratio * (0.03 + 0.97 * night * night) * 1.6;
@@ -70,6 +74,7 @@ function Block({ id, name, level, hvacShare, detail, night, selected, flagged, l
   const speed = 1.5 + 14 * (hvacShare ?? 0.3);
   const unitX = (i: number) => (units === 1 ? 0 : (i - (units - 1) / 2) * (p.w / units));
   const showPop = selected && !!detail;
+  const chip = chipOverride ?? `${level.actual === null ? "–" : Math.round(level.actual)} kWh`;
 
   return (
     <group
@@ -133,7 +138,7 @@ function Block({ id, name, level, hvacShare, detail, night, selected, flagged, l
           <div className="chip-wrap">
             <div className={`chip${selected ? " on" : ""}`}>
               {name}
-              <b>{level.actual === null ? "–" : Math.round(level.actual)} kWh</b>
+              <b>{chip}</b>
             </div>
             {showPop && detail && (
               <div className="chip-pop">
@@ -210,13 +215,17 @@ type Props = {
   names: Record<string, string>;
   hvacShare: Record<string, number | null>;
   details?: Record<string, Detail>;
+  roofColors?: Record<string, string>;
+  chipText?: Record<string, string>;
   selected: string | null;
   onSelect: (id: string | null) => void;
   hour: number;
   flagged?: string[];
 };
 
-export function Scene({ levels, names, hvacShare, details = {}, selected, onSelect, hour, flagged = [] }: Props) {
+export function Scene({
+  levels, names, hvacShare, details = {}, roofColors = {}, chipText = {}, selected, onSelect, hour, flagged = [],
+}: Props) {
   const [labels, setLabels] = useState(false);
   const [idle, setIdle] = useState(true);
   useEffect(() => {
@@ -267,6 +276,8 @@ export function Scene({ levels, names, hvacShare, details = {}, selected, onSele
           level={levels[id] ?? EMPTY_LEVEL}
           hvacShare={hvacShare[id] ?? null}
           detail={details[id]}
+          roofOverride={roofColors[id]}
+          chipOverride={chipText[id]}
           night={1 - day}
           selected={selected === id}
           flagged={flagged.includes(id)}

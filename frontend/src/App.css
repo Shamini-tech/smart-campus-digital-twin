@@ -130,3 +130,18 @@ input[type="date"] { background: var(--panel2); border: 1px solid var(--line); b
 .chip-pop small { color: var(--muted); font-size: 10px; }
 .kv span { display: inline-flex; align-items: center; gap: 8px; }
 .kv svg { color: var(--teal); }
+
+.wi-card { margin: 18px 0 0; }
+.wi-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; margin-top: 16px; }
+.slider { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.sl-top { display: flex; justify-content: space-between; gap: 10px; }
+.sl-top b { color: var(--teal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slider input[type="range"] { width: 100%; accent-color: var(--teal); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--text); }
+.bars { width: 100%; height: auto; display: block; margin-top: 8px; }
+.assume { margin-top: 18px; }
+.assume ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.legend .bar.save { background: linear-gradient(90deg, #4b5f86, #35d3b9); }
+.key i.dotkey.wi-after { background: #35d3b9; }
+@media (max-width: 1000px) { .wi-controls { grid-template-columns: 1fr; } }
