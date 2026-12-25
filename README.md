@@ -37,12 +37,6 @@ A React and Three.js front end shows the campus as a 3D scene, with three pages:
 
 ![Alerts page](docs/images/frontend-alerts.png)
 
-## Screenshots
-
-| What-if scenarios | Alerts |
-|---|---|
-| ![What-if page](docs/images/what-if.png) | ![Alerts page](docs/images/alerts.png) |
-
 ## Results and honest caveats
 
 **Forecasting.** Evaluated chronologically: train before September 2017, validation September-October, test November-December 2017. On the test window the LightGBM models cut WAPE (weighted absolute percentage error) by 14-36% relative to the best seasonal-naive baseline, depending on the building (for example 0.083 against 0.130 for the Academic Block). Details and experiments are in [docs/forecasting_results.md](docs/forecasting_results.md). Caveats: weather is observed rather than forecast, so scores assume a perfect weather forecast; days around holidays and the Library remain the weakest cases.
