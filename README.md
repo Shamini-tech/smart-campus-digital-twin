@@ -2,7 +2,7 @@
 
 A digital twin of a five-building campus that replays building energy data through a live pipeline, forecasts day-ahead demand, flags anomalies, and lets you test energy-saving measures in simulation, with the CO2 they would avoid.
 
-![Campus twin: blocks show actual use, dashed outlines show the forecast](docs/images/campus-twin.png)
+![3D campus twin: roof colour shows actual load against the forecast](docs/images/frontend-campus.png)
 
 > **Read this first.** The electricity data is historical data from an Arizona university (BDG2 dataset, 2016-2017), replayed as if it were a live campus. It is not data from an Indian campus. HVAC, lighting and occupancy are simulated. Nothing in this project controls real equipment.
 
@@ -30,8 +30,6 @@ flowchart LR
 ## 3D web interface
 
 A React and Three.js front end shows the campus as a 3D scene, with three pages: Campus Twin (actual vs forecast by hour), What-if (energy and CO2 savings) and Alerts (anomalies and stuck meters). It reads everything from the FastAPI backend. See [frontend/README.md](frontend/README.md) for how to run it.
-
-![Campus Twin page](docs/images/frontend-campus.png)
 
 ![What-if page](docs/images/frontend-whatif.png)
 
