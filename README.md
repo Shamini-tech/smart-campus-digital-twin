@@ -24,7 +24,18 @@ flowchart LR
   D --> E[FastAPI: twin state, forecast, alerts, what-if]
   M[LightGBM day-ahead models] --> E
   E --> F[Streamlit dashboard]
+  E --> G[React and Three.js 3D frontend]
 ```
+
+## 3D web interface
+
+A React and Three.js front end shows the campus as a 3D scene, with three pages: Campus Twin (actual vs forecast by hour), What-if (energy and CO2 savings) and Alerts (anomalies and stuck meters). It reads everything from the FastAPI backend. See [frontend/README.md](frontend/README.md) for how to run it.
+
+![Campus Twin page](docs/images/frontend-campus.png)
+
+![What-if page](docs/images/frontend-whatif.png)
+
+![Alerts page](docs/images/frontend-alerts.png)
 
 ## Screenshots
 
