@@ -48,8 +48,8 @@ def publish_readings(client, readings: pd.DataFrame, delay_s: float = 0.0, qos: 
             topic, payload = build_message(row)
             info = client.publish(topic, payload, qos=qos)
             sent += 1
+        if info is not None:
+            info.wait_for_publish()  # avoid filling the client's queue on long replays
         if delay_s:
             time.sleep(delay_s)
-    if info is not None:
-        info.wait_for_publish()
     return sent

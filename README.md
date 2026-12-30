@@ -45,27 +45,51 @@ A React and Three.js front end shows the campus as a 3D scene, with three pages:
 
 ## Run it locally
 
-Requires Python 3.11 and Docker.
+Requires Python 3.11 and Docker Desktop.
+
+**1. Set up and prepare the data**
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-python scripts/download_datasets.py        # BDG2 electricity, metadata and weather
+python scripts/download_datasets.py        # BDG2 files, about 195 MB
 python scripts/build_academic_calendar.py  # holidays and term dates
-
-docker compose up -d                       # Mosquitto and TimescaleDB
+python -m features.cleaning                # creates the cleaned electricity data
 ```
 
-Then replay the history through the pipeline (simulator publishes over MQTT, subscriber stores it in the database), train the models, and start the services:
+**2. Start the broker, the database and the subscriber**
+
+```powershell
+docker compose up -d                       # Mosquitto and TimescaleDB
+python -m ingestion.subscriber             # leave this running
+```
+
+**3. In a second terminal, replay two years of readings (run once)**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m simulator.run_simulator --start 2016-01-01 --end 2017-12-31 --delay 0
+```
+
+This publishes about 491,000 readings and can take 15 minutes or more. When the subscriber's "stored so far" count stops rising, stop it with Ctrl+C.
+
+**4. Train the models and start the app**
 
 ```powershell
 python -m forecasting.train_lgbm           # trains one model per building
 uvicorn api.main:app                       # API at http://127.0.0.1:8000/docs
+```
+
+Then, in another terminal (with the virtual environment activated):
+
+```powershell
 streamlit run dashboard/Campus_Twin.py     # dashboard at http://localhost:8501
 python -m pytest -q                        # 89 tests
 ```
+
+The default database settings match `docker-compose.yml`, so no `.env` file is needed. For the 3D interface, see [frontend/README.md](frontend/README.md).
 
 Command-line demos: `python -m anomaly.service` (alerts on planted faults) and `python -m optimizer.scenarios` (what-if summary).
 
